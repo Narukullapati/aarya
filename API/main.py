@@ -272,3 +272,37 @@ def put_text_overrides(
     }
     set_overrides(overrides)
     return {"overrides": overrides}
+
+
+class SettingsIn(BaseModel):
+    settings: dict[str, object]
+
+
+@app.get("/api/settings")
+def get_settings():
+    import json
+
+    out = {}
+    for k, v in list_settings().items():
+        try:
+            out[k] = json.loads(v)
+        except Exception:
+            out[k] = v
+    return {"settings": out}
+
+
+@app.get("/api/settings/check", status_code=204)
+def check_settings(x_edit_token: str | None = Header(None)):
+    _require_edit(x_edit_token)
+
+
+@app.put("/api/settings")
+def put_settings(body: SettingsIn, x_edit_token: str | None = Header(None)):
+    import json
+
+    _require_edit(x_edit_token)
+    for k, v in body.settings.items():
+        if not k.strip():
+            continue
+        set_setting(k.strip()[:100], json.dumps(v)[:1000000])
+    return {"ok": True}

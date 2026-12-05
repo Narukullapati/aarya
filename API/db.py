@@ -47,6 +47,14 @@ CREATE TABLE IF NOT EXISTS timer (
 )
 """
 
+SETTINGS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS site_settings (
+    k VARCHAR(100) PRIMARY KEY,
+    v MEDIUMTEXT
+)
+"""
+
+
 TEXT_OVERRIDES_SCHEMA = """
 CREATE TABLE IF NOT EXISTS text_overrides (
     k VARCHAR(500) PRIMARY KEY,
@@ -77,6 +85,7 @@ def init_db():
         cur.execute(POSTS_SCHEMA)
         cur.execute(TIMER_SCHEMA)
         cur.execute(TEXT_OVERRIDES_SCHEMA)
+        cur.execute(SETTINGS_SCHEMA)
 
 
 def record_visit(ip, user_agent, path, referrer, accept_language):
@@ -219,3 +228,24 @@ def set_overrides(overrides):
                 "ON DUPLICATE KEY UPDATE v = VALUES(v)",
                 (k[:500], v),
             )
+
+def get_setting(key):
+    with _connect() as conn, conn.cursor() as cur:
+        cur.execute("SELECT v FROM site_settings WHERE k = %s", (key,))
+        row = cur.fetchone()
+        return row["v"] if row else None
+
+
+def list_settings():
+    with _connect() as conn, conn.cursor() as cur:
+        cur.execute("SELECT k, v FROM site_settings")
+        return {r["k"]: r["v"] for r in cur.fetchall()}
+
+
+def set_setting(key, value):
+    with _connect() as conn, conn.cursor() as cur:
+        cur.execute(
+            "INSERT INTO site_settings (k, v) VALUES (%s, %s) "
+            "ON DUPLICATE KEY UPDATE v = VALUES(v)",
+            (key[:100], value),
+        )

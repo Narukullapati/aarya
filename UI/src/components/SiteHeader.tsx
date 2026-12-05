@@ -5,7 +5,9 @@ const NAV = [
   { label: 'fine art', to: '/fine-art' },
   { label: 'design projects', to: '/design-projects' },
   { label: 'the human error log', to: '/photography' },
+  { label: 'jeopardy', to: '/jeopardy' },
   { label: 'misc', to: '/misc' },
+  { label: 'settings', to: '/settings' },
 ]
 
 export function SiteHeader() {

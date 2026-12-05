@@ -8,39 +8,28 @@ import { WorkPage } from './pages/WorkPage'
 import { TextPage } from './pages/TextPage'
 import { MiscPage } from './pages/MiscPage'
 import { QuizPage } from './pages/QuizPage'
+import { JeopardyPage } from './pages/JeopardyPage'
 import { PKMNPage } from './pages/PKMNPage'
+import { SettingsPage } from './pages/SettingsPage'
 import { API_BASE } from './api'
-import { initTheme } from './theme'
-import { useEditMode } from './editmode'
-import { beginTextEdit, loadOverrides, startOverrideObserver } from './textedit'
+import { initTheme, loadRemoteTheme } from './theme'
+import { loadOverrides, startOverrideObserver } from './textedit'
 
 function Shell() {
   const location = useLocation()
   const [apiStatus, setApiStatus] = useState('checking…')
-  const editMode = useEditMode()
+  // ?raw=1 = crawler iframe: no visit tracking, no text overrides
+  const raw = location.search.includes('raw=1')
 
   useEffect(() => {
     initTheme()
-    loadOverrides()
-    startOverrideObserver()
-  }, [])
-
-  useEffect(() => {
-    document.body.classList.toggle('edit-mode', editMode)
-    if (!editMode) return
-    const onDbl = (e: MouseEvent) => {
-      const t = e.target as HTMLElement | null
-      if (
-        !t ||
-        t.closest('input,textarea,select,a,button,[contenteditable="true"]')
-      )
-        return
-      e.preventDefault()
-      beginTextEdit(t)
+    loadRemoteTheme()
+    if (!raw) {
+      loadOverrides()
+      startOverrideObserver()
     }
-    document.addEventListener('dblclick', onDbl)
-    return () => document.removeEventListener('dblclick', onDbl)
-  }, [editMode])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     if (!API_BASE) {
@@ -54,7 +43,7 @@ function Shell() {
   }, [])
 
   useEffect(() => {
-    if (!API_BASE) return
+    if (!API_BASE || raw) return
     fetch(`${API_BASE}/api/track`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -63,7 +52,7 @@ function Shell() {
         referrer: document.referrer,
       }),
     }).catch(() => {})
-  }, [location.pathname])
+  }, [location.pathname, raw])
 
   return (
     <>
@@ -101,7 +90,9 @@ function Shell() {
             />
             <Route path="/misc" element={<MiscPage />} />
             <Route path="/quiz" element={<QuizPage />} />
+            <Route path="/jeopardy" element={<JeopardyPage />} />
             <Route path="/pkmn" element={<PKMNPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Home />} />
           </Routes>
         </main>

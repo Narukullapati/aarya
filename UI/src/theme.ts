@@ -1,3 +1,5 @@
+import { getSettings } from './api'
+
 // ---------- theme slots ----------
 // accent → --primary (green), main → --main (black background)
 export const THEME = {
@@ -171,6 +173,33 @@ function setThemeVars(accent: string, main: string) {
 // the element exists) — call again after mount to paint the grid.
 export function initTheme() {
   setThemeVars(storedHex('accent'), storedHex('main'))
+}
+
+// Server-backed theme: /api/settings['theme'] = { accent, main, graphic }.
+// localStorage is only a cache so first paint is instant; server wins.
+export async function loadRemoteTheme() {
+  try {
+    const t = (await getSettings()).theme as
+      | { accent?: string; main?: string; graphic?: string }
+      | undefined
+    if (!t || typeof t !== 'object') return
+    const accent = /^#[0-9a-fA-F]{6}$/.test(t.accent ?? '')
+      ? t.accent!
+      : storedHex('accent')
+    const main = /^#[0-9a-fA-F]{6}$/.test(t.main ?? '')
+      ? t.main!
+      : storedHex('main')
+    const graphic =
+      t.graphic === 'smileys' || t.graphic === 'hexagons'
+        ? (t.graphic as Graphic)
+        : storedGraphic()
+    localStorage.setItem(THEME.accent.key, accent)
+    localStorage.setItem(THEME.main.key, main)
+    localStorage.setItem(GRAPHIC_KEY, graphic)
+    setThemeVars(accent, main)
+  } catch {
+    // keep cached theme
+  }
 }
 
 export function applySlot(slot: ThemeSlot, hex: string) {

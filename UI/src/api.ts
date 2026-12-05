@@ -169,3 +169,29 @@ export async function saveTextOverrides(
   })
   await checkEdit(r)
 }
+
+export async function checkEditToken(token: string): Promise<boolean> {
+  const r = await fetch(`${API_BASE}/api/settings/check`, {
+    headers: { 'X-Edit-Token': token },
+  })
+  if (r.status === 401) return false
+  if (!r.ok) throw new Error(await detail(r))
+  return true
+}
+
+export async function getSettings(): Promise<Record<string, unknown>> {
+  const r = await fetch(`${API_BASE}/api/settings`)
+  if (!r.ok) throw new Error(await detail(r))
+  return (await r.json()).settings ?? {}
+}
+
+export async function putSettings(
+  settings: Record<string, unknown>,
+): Promise<void> {
+  const r = await fetch(`${API_BASE}/api/settings`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...editHeaders() },
+    body: JSON.stringify({ settings }),
+  })
+  await checkEdit(r)
+}

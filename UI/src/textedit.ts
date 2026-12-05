@@ -26,6 +26,11 @@ export async function saveOverrides() {
   await saveTextOverrides(overrides)
 }
 
+export function replaceOverrides(next: Record<string, string>) {
+  overrides = { ...next }
+  applyOverrides()
+}
+
 export function applyOverrides() {
   if (typeof document === 'undefined') return
   if (!Object.keys(overrides).length) return
