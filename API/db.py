@@ -33,8 +33,10 @@ CREATE TABLE IF NOT EXISTS images (
     category VARCHAR(50) NOT NULL,
     caption TEXT,
     filename VARCHAR(255) NOT NULL,
+    grp VARCHAR(40),
     ip VARCHAR(45),
     INDEX idx_images_category (category),
+    INDEX idx_images_grp (grp),
     INDEX idx_images_ts (ts)
 )
 """
@@ -86,6 +88,16 @@ def init_db():
         cur.execute(TIMER_SCHEMA)
         cur.execute(TEXT_OVERRIDES_SCHEMA)
         cur.execute(SETTINGS_SCHEMA)
+        cur.execute(
+            "SELECT COUNT(*) AS c FROM information_schema.COLUMNS "
+            "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'images' "
+            "AND COLUMN_NAME = 'grp'"
+        )
+        if not cur.fetchone()["c"]:
+            cur.execute(
+                "ALTER TABLE images ADD COLUMN grp VARCHAR(40) NULL, "
+                "ADD INDEX idx_images_grp (grp)"
+            )
 
 
 def record_visit(ip, user_agent, path, referrer, accept_language):
