@@ -109,26 +109,40 @@ def list_images(category=None):
     with _connect() as conn, conn.cursor() as cur:
         if category:
             cur.execute(
-                "SELECT id, ts, category, caption, filename FROM images WHERE category = %s ORDER BY id DESC",
+                "SELECT id, ts, category, caption, filename, grp FROM images WHERE category = %s ORDER BY id DESC",
                 (category,),
             )
         else:
-            cur.execute("SELECT id, ts, category, caption, filename FROM images ORDER BY id DESC")
+            cur.execute("SELECT id, ts, category, caption, filename, grp FROM images ORDER BY id DESC")
         return cur.fetchall()
 
 
-def add_image(category, caption, filename, ip):
+def add_image(category, caption, filename, ip, grp=None):
     with _connect() as conn, conn.cursor() as cur:
         cur.execute(
-            "INSERT INTO images (category, caption, filename, ip) VALUES (%s, %s, %s, %s)",
-            (category, caption, filename, ip),
+            "INSERT INTO images (category, caption, filename, ip, grp) VALUES (%s, %s, %s, %s, %s)",
+            (category, caption, filename, ip, grp),
         )
         image_id = cur.lastrowid
         cur.execute(
-            "SELECT id, ts, category, caption, filename FROM images WHERE id = %s",
+            "SELECT id, ts, category, caption, filename, grp FROM images WHERE id = %s",
             (image_id,),
         )
         return cur.fetchone()
+
+
+def list_group(grp):
+    with _connect() as conn, conn.cursor() as cur:
+        cur.execute(
+            "SELECT id, filename FROM images WHERE grp = %s ORDER BY id ASC",
+            (grp,),
+        )
+        return cur.fetchall()
+
+
+def delete_group(grp):
+    with _connect() as conn, conn.cursor() as cur:
+        cur.execute("DELETE FROM images WHERE grp = %s", (grp,))
 
 
 def get_image(image_id):

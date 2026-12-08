@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TV Launcher — Google TV theme demo</title>
+<style>
+  :root { --bg:#050607; --tile:#14171B; --tile-focus:#1E242A; --accent:#22C55E; --muted:#9CA3AF; --text:#fff; --bg:#050607; }
+  .tv.light { --bg:#F3F5FB; --tile:#FFFFFF; --tile-focus:#E8EEFB; --accent:#16A34A; --muted:#64748B; --text:#1F2937; --bg:#F3F5FB; }
+  * { box-sizing:border-box; margin:0; padding:0; font-family:"Segoe UI",Roboto,system-ui,sans-serif; }
+  body { background:#dfe3ec; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; }
+  .tv { width:min(1280px,96vw); aspect-ratio:16/9; background:var(--bg); border-radius:14px;
+        box-shadow:0 0 0 10px #000, 0 30px 80px rgba(0,0,0,.7); overflow:hidden; position:relative;
+        display:flex; flex-direction:column; }
+  /* ---- aurora blobs (light theme only) ---- */
+  .aurora { position:absolute; inset:0; display:none; overflow:hidden; }
+  .tv.light .aurora { display:block; }
+  .blob { position:absolute; border-radius:50%; filter:blur(60px); opacity:.85;
+          animation:drift 22s ease-in-out infinite alternate; }
+  .b1 { width:60%; height:80%; background:#BDEFD1; top:-20%; left:-10%; }
+  .b2 { width:55%; height:75%; background:#BFE0FF; top:30%; left:55%; animation-duration:26s; }
+  .b3 { width:50%; height:70%; background:#FFDCC4; top:55%; left:10%; animation-duration:19s; }
+  .b4 { width:45%; height:65%; background:#E3D6FF; top:5%; left:35%; animation-duration:30s; }
+  @keyframes drift {
+    from { transform:translate(0,0) scale(1); }
+    to   { transform:translate(12%,8%) scale(1.15); }
+  }
+  .tv > * { position:relative; }
+  .aurora, .corner-logo, .splash, .overlay, .toast { position:absolute; }
+  /* ---- top nav ---- */
+  .nav { display:flex; align-items:center; padding:16px 290px 8px 36px; }
+  .avatar { width:34px; height:34px; border-radius:50%; object-fit:cover; background:var(--tile); }
+  .pill { border:none; background:transparent; color:var(--text); font-size:15px; padding:7px 18px;
+          border-radius:20px; margin-left:8px; cursor:pointer; }
+  .pill.selected { background:var(--text); color:var(--bg); font-weight:600; }
+  .pill.focused, .tbtn.focused { outline:3px solid var(--accent); transform:scale(1.06); }
+  .nav .spacer { flex:1; }
+  .clock { font-size:18px; color:var(--text); margin-right:16px; white-space:nowrap; }
+  .net { display:flex; align-items:center; gap:8px; font-size:14px; color:var(--muted); margin-right:14px; white-space:nowrap; }
+  .dot { width:10px; height:10px; border-radius:50%; background:var(--accent); }
+  .tbtn { background:var(--tile); color:var(--text); border:none; border-radius:8px; padding:8px 14px;
+          font-size:14px; cursor:pointer; margin-left:8px; }
+  /* ---- hero ---- */
+  .hero { height:196px; margin:8px 36px; border-radius:20px; position:relative; overflow:hidden;
+          background:var(--tile); }
+  .hero-art { position:absolute; inset:0; transition:background .25s; }
+  .hero-scrim { position:absolute; inset:0; background:linear-gradient(transparent 30%, rgba(0,0,0,.88)); }
+  .hero-txt { position:absolute; left:22px; bottom:18px; }
+  .hero-tag { font-size:12px; color:var(--accent); font-weight:600; }
+  .hero-name { font-size:30px; font-weight:700; color:#fff; }
+  .hero-sub { font-size:13px; color:#B8C2CF; }
+  /* ---- sections ---- */
+  .hlabel { font-size:17px; font-weight:600; color:var(--text); padding:10px 36px 2px; }
+  .hint { font-size:13px; color:var(--muted); padding:8px 36px; }
+  .row { display:flex; gap:14px; padding:6px 36px; overflow:hidden; }
+  /* ---- wide cards (top picks) ---- */
+  .wcard { width:204px; height:116px; flex:none; border-radius:16px; border:3px solid transparent;
+           position:relative; overflow:hidden; cursor:pointer; background:var(--tile);
+           transition:transform .12s, border-color .12s; }
+  .wcard .scrim { position:absolute; inset:0; background:linear-gradient(transparent 45%, rgba(0,0,0,.75)); }
+  .wcard .wname { position:absolute; left:12px; bottom:9px; font-size:14px; font-weight:600; color:#fff; }
+  .wcard.focused { transform:scale(1.06); border-color:var(--accent); }
+  /* ---- circular app icons ---- */
+  .capp { width:96px; flex:none; display:flex; flex-direction:column; align-items:center; cursor:pointer; }
+  .cdisc { width:68px; height:68px; border-radius:50%; background:var(--tile); display:flex; align-items:center;
+           justify-content:center; border:3px solid transparent; transition:transform .12s, border-color .12s; }
+  .capp.focused .cdisc { transform:scale(1.12); border-color:var(--accent); background:var(--tile-focus); }
+  .cicon { width:42px; height:42px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+           font-weight:700; font-size:17px; color:#fff; }
+  .cname { font-size:12px; color:var(--text); margin-top:8px; max-width:92px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* ---- apps grid tab ---- */
+  .grid { display:grid; grid-template-columns:repeat(6,1fr); gap:20px 16px; padding:10px 36px 26px;
+          overflow:hidden; flex:1; align-content:start; }
+  /* ---- overlay / splash ---- */
+  .overlay { position:absolute; inset:0; background:rgba(0,0,0,.72); display:none; align-items:center; justify-content:center; z-index:6; }
+  .overlay.show { display:flex; }
+  .sheet { width:340px; background:var(--tile-focus); border:1px solid #2E343C; border-radius:18px;
+           padding:24px; display:flex; flex-direction:column; align-items:center; }
+  .sheet .cicon { width:52px; height:52px; font-size:20px; }
+  .sheet h3 { color:var(--text); font-size:19px; margin:10px 0 18px; }
+  .abtn { width:100%; margin-top:10px; background:var(--tile); color:var(--text); border:none; border-radius:8px;
+          padding:11px; font-size:15px; cursor:pointer; }
+  .abtn.focused { background:var(--accent); color:#052E16; font-weight:600; }
+  .splash { position:absolute; inset:0; background:rgba(5,6,7,.95); display:none; align-items:center; justify-content:center; z-index:5; }
+  .splash.show { display:flex; }
+  .splash-inner { display:flex; flex-direction:column; align-items:center; position:relative; }
+  .splash-inner .logo { width:200px; height:200px; border-radius:50%; object-fit:cover; position:relative; z-index:2; }
+  .firec { position:absolute; width:300px; height:300px; top:-50px; left:50%; transform:translateX(-50%); z-index:1; }
+  .splash-msg { margin-top:26px; color:#fff; font-size:22px; position:relative; z-index:2; }
+  /* ---- floating corner widget ---- */
+  .corner-logo { position:absolute; top:10px; right:10px; display:flex; align-items:center; z-index:9; cursor:pointer; }
+  .corner-clock { background:rgba(5,6,7,.7); color:#fff; font-weight:600; font-size:13px;
+                  padding:5px 10px; border-radius:16px; font-variant-numeric:tabular-nums; }
+  .corner-logo > img { width:40px; height:40px; border-radius:50%; object-fit:cover;
+                    display:block; margin-left:4px; border:1.5px solid rgba(253,186,116,.7);
+                    box-shadow:0 2px 8px rgba(0,0,0,.35); }
+  .toast { position:absolute; left:50%; bottom:26px; transform:translateX(-50%); background:#20262d; color:#fff;
+           padding:10px 22px; border-radius:24px; font-size:15px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:7; }
+  .toast.show { opacity:1; }
+  .keys { color:#666; font-size:13px; }
+  kbd { background:#222; border:1px solid #444; border-radius:4px; padding:1px 7px; font-size:12px; color:#ccc; }
+</style>
+</head>
+<body>
+<div class="tv light" id="tv">
+  <div class="aurora">
+    <div class="blob b1"></div><div class="blob b2"></div>
+    <div class="blob b3"></div><div class="blob b4"></div>
+  </div>
+  <div class="nav">
+    <img class="avatar" src="logo.png" alt="profile">
+    <button class="pill selected" id="tabHome">Home</button>
+    <button class="pill" id="tabApps">Apps</button>
+    <span class="spacer"></span>
+    <span class="clock" id="clock">--:--</span>
+    <span class="net"><span class="dot"></span>Wi-Fi</span>
+    <button class="tbtn" id="themeBtn">Theme</button>
+    <button class="tbtn" id="settingsBtn">Settings</button>
+  </div>
+  <div id="homeTab">
+    <div class="hero"><div class="hero-art" id="heroArt"></div><div class="hero-scrim"></div>
+      <div class="hero-txt"><div class="hero-tag">Featured</div><div class="hero-name" id="heroName">TV Launcher</div>
+      <div class="hero-sub">Focus an app to preview · long-press for options</div></div></div>
+    <div class="hlabel">Top picks for you</div>
+    <div class="row" id="favRow"></div>
+    <div class="hlabel">Your apps</div>
+    <div class="row" id="appsRow" style="flex-wrap:nowrap"></div>
+  </div>
+  <div id="appsTab" style="display:none;flex:1">
+    <div class="grid" id="appsGrid"></div>
+  </div>
+  <div class="overlay" id="overlay">
+    <div class="sheet">
+      <div class="cicon" id="sheetIcon"></div>
+      <h3 id="sheetName"></h3>
+      <button class="abtn" id="pinBtn"></button>
+      <button class="abtn" id="infoBtn">App Info</button>
+      <button class="abtn" id="cancelBtn">Cancel</button>
+    </div>
+  </div>
+  <div class="splash" id="splash">
+    <div class="splash-inner">
+      <canvas class="firec" id="firec" width="300" height="300"></canvas>
+      <img class="logo" src="logo.png" alt="logo">
+      <div class="splash-msg" id="splashMsg"></div>
+    </div>
+  </div>
+  <div class="corner-logo" id="cornerLogo" title="TV overlay: digital clock + logo (always on top)">
+    <span class="corner-clock" id="cornerClock">--:--:--</span>
+    <img src="logo.png" alt="logo">
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+<div class="keys">D-pad <kbd>←→↑↓</kbd> &nbsp;select <kbd>Enter</kbd> &nbsp;long-press <kbd>hold Enter</kbd> &nbsp;back <kbd>Esc</kbd></div>
+
+<script>
+const APPS = [
+  {n:"YouTube",c:"#FF0000",i:"YT",g:"linear-gradient(135deg,#FF0000,#5b0000)"},
+  {n:"Netflix",c:"#E50914",i:"N",g:"linear-gradient(135deg,#221f1f 20%,#E50914)"},
+  {n:"Prime Video",c:"#00A8E1",i:"PV",g:"linear-gradient(135deg,#00A8E1,#001e2d)"},
+  {n:"Disney+",c:"#113CCF",i:"D+",g:"linear-gradient(135deg,#113CCF,#040d33)"},
+  {n:"Spotify",c:"#1DB954",i:"S",g:"linear-gradient(135deg,#1DB954,#0a3818)"},
+  {n:"Plex",c:"#E5A00D",i:"PX",g:"linear-gradient(135deg,#E5A00D,#3a2703)"},
+  {n:"VLC",c:"#FF7F00",i:"V",g:"linear-gradient(135deg,#FF7F00,#4d2600)"},
+  {n:"Kodi",c:"#17B2E7",i:"K",g:"linear-gradient(135deg,#17B2E7,#062b3c)"},
+  {n:"Play Store",c:"#01875F",i:"PS",g:"linear-gradient(135deg,#01875F,#00271b)"},
+  {n:"Hulu",c:"#1CE783",i:"H",g:"linear-gradient(135deg,#1CE783,#053b1e)"},
+  {n:"Twitch",c:"#9146FF",i:"T",g:"linear-gradient(135deg,#9146FF,#2b0a5c)"},
+  {n:"Apple TV",c:"#555",i:"ATV",g:"linear-gradient(135deg,#555,#000)"},
+  {n:"Steam Link",c:"#1B2838",i:"SL",g:"linear-gradient(135deg,#1B2838,#000)"},
+  {n:"Files",c:"#5E97F6",i:"F",g:"linear-gradient(135deg,#5E97F6,#12294d)"},
+];
+let favorites = new Set(["Netflix","YouTube","Plex","Disney+"]);
+let tab = "home";                       // home | apps
+let zone = "top", topIdx = 0;           // zones: top, fav, row, grid, sheet
+let favIdx = 0, rowIdx = 0, gridIdx = 0;
+let sheetApp = null, sheetIdx = 0, holdTimer = null, longFired = false;
+let heroApp = null;
+
+const $ = id => document.getElementById(id);
+const favList = () => APPS.filter(a => favorites.has(a.n));
+const topItems = () => [$("tabHome"), $("tabApps"), $("themeBtn"), $("settingsBtn")];
+
+function wcard(a, i) {
+  const d = document.createElement("div");
+  d.className = "wcard"; d.dataset.zone = "fav"; d.dataset.i = i;
+  d.style.background = a.g;
+  d.innerHTML = `<div class="scrim"></div><div class="wname">${a.n}</div>`;
+  return d;
+}
+function capp(a, zoneName, i) {
+  const d = document.createElement("div");
+  d.className = "capp"; d.dataset.zone = zoneName; d.dataset.i = i;
+  d.innerHTML = `<div class="cdisc"><div class="cicon" style="background:${a.c}">${a.i}</div></div><div class="cname">${a.n}</div>`;
+  return d;
+}
+
+function render() {
+  const fr = $("favRow"); fr.innerHTML = "";
+  const favs = favList();
+  if (!favs.length) fr.innerHTML = `<div class="hint">Long-press an app to pin it here</div>`;
+  else favs.forEach((a,i) => fr.appendChild(wcard(a,i)));
+  const ar = $("appsRow"); ar.innerHTML = "";
+  APPS.forEach((a,i) => ar.appendChild(capp(a,"row",i)));
+  const g = $("appsGrid"); g.innerHTML = "";
+  APPS.forEach((a,i) => g.appendChild(capp(a,"grid",i)));
+  applyFocus();
+}
+
+function setHero(app) {
+  heroApp = app;
+  $("heroArt").style.background = app ? app.g : "var(--tile)";
+  $("heroName").textContent = app ? app.n : "TV Launcher";
+}
+
+function clearFocus() { document.querySelectorAll(".focused").forEach(e => e.classList.remove("focused")); }
+function focusTile(zoneName, i) {
+  const t = document.querySelector(`.tv [data-zone="${zoneName}"][data-i="${i}"]`);
+  if (t) { t.classList.add("focused"); t.scrollIntoView({block:"nearest",inline:"nearest"}); return true; }
+  return false;
+}
+function applyFocus() {
+  clearFocus();
+  if (zone === "top") topItems()[topIdx].classList.add("focused");
+  else if (zone === "fav") { if (!focusTile("fav", favIdx)) { zone = "row"; rowIdx = Math.min(rowIdx, APPS.length-1); applyFocus(); } }
+  else if (zone === "row") focusTile("row", Math.min(rowIdx, APPS.length-1));
+  else if (zone === "grid") focusTile("grid", Math.min(gridIdx, APPS.length-1));
+  else if (zone === "sheet") [$("pinBtn"),$("infoBtn"),$("cancelBtn")][sheetIdx].classList.add("focused");
+  // hero preview follows focus
+  if (zone === "fav") setHero(favList()[favIdx]);
+  else if (zone === "row") setHero(APPS[Math.min(rowIdx, APPS.length-1)]);
+  else if (zone === "grid") setHero(APPS[Math.min(gridIdx, APPS.length-1)]);
+}
+
+function focusedApp() {
+  if (zone === "fav") return favList()[favIdx];
+  if (zone === "row") return APPS[Math.min(rowIdx, APPS.length-1)];
+  if (zone === "grid") return APPS[Math.min(gridIdx, APPS.length-1)];
+  return null;
+}
+
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("show"), 1400);
+}
+
+// --- fire splash on every app open ---
+let fireRAF = null;
+function drawFire(t) {
+  const c = $("firec"), ctx = c.getContext("2d");
+  const cx = 150, cy = 150, logoR = 105, N = 70;
+  ctx.clearRect(0, 0, 300, 300);
+  const flick = 1 + 0.05*Math.sin(t*9) + 0.03*Math.sin(t*23+1.7);
+  const g = ctx.createRadialGradient(cx, cy+logoR*0.35, 0, cx, cy+logoR*0.35, logoR*1.5*flick);
+  g.addColorStop(0,"#7C2D12"); g.addColorStop(.55,"#EA580C");
+  g.addColorStop(.8,"rgba(249,115,22,.45)"); g.addColorStop(1,"rgba(0,0,0,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(cx, cy+logoR*0.35, logoR*1.5*flick, 0, 7); ctx.fill();
+  ctx.strokeStyle = "rgba(253,186,116,.7)"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(cx, cy, logoR*1.04, 0, 7); ctx.stroke();
+  for (let i = 0; i < N; i++) {
+    const seed = i * 2654435761 >>> 0;
+    const speed = 0.55 + (((seed>>>8)&0xFF)/255) * 0.5;
+    const p = ((t*speed + (seed&0xFFFF)/65535) % 1);
+    const ang = Math.PI + ((seed>>>16)&0xFF)/255 * Math.PI;
+    const x = cx + Math.cos(ang)*logoR + Math.sin(t*6+i)*6;
+    const y = cy + logoR*0.85 - p*logoR*1.35;
+    const col = p<0.35 ? "253,224,71" : p<0.7 ? "251,146,60" : "239,68,68";
+    ctx.fillStyle = `rgba(${col},${(1-p)*0.9})`;
+    ctx.beginPath(); ctx.arc(x, y, (1-p*0.6)*4.8+1, 0, 7); ctx.fill();
+  }
+}
+function launch(a) {
+  $("splashMsg").textContent = `Launching ${a.n}…`;
+  $("splash").classList.add("show");
+  const t0 = performance.now();
+  const loop = now => { drawFire((now-t0)/1000); fireRAF = requestAnimationFrame(loop); };
+  fireRAF = requestAnimationFrame(loop);
+  setTimeout(() => { cancelAnimationFrame(fireRAF); $("splash").classList.remove("show"); toast(`${a.n} opened`); }, 1200);
+}
+
+function setTab(t) {
+  tab = t;
+  $("tabHome").classList.toggle("selected", t === "home");
+  $("tabApps").classList.toggle("selected", t === "apps");
+  $("homeTab").style.display = t === "home" ? "block" : "none";
+  $("appsTab").style.display = t === "apps" ? "flex" : "none";
+  if (t === "apps") { zone = "grid"; } else { zone = favList().length ? "fav" : "row"; }
+  applyFocus();
+}
+
+function openSheet(a) {
+  sheetApp = a; sheetIdx = 0; zone = "sheet";
+  $("sheetIcon").style.background = a.c; $("sheetIcon").textContent = a.i;
+  $("sheetName").textContent = a.n;
+  $("pinBtn").textContent = favorites.has(a.n) ? "Remove from Favorites" : "Pin to Favorites";
+  $("overlay").classList.add("show"); applyFocus();
+}
+function closeSheet() {
+  $("overlay").classList.remove("show");
+  zone = favorites.has(sheetApp.n) ? "fav" : (tab === "apps" ? "grid" : "row");
+  if (zone === "fav") favIdx = favList().findIndex(x => x.n === sheetApp.n);
+  applyFocus();
+}
+
+function shortPress() {
+  if (zone === "top") {
+    if (topIdx === 0) setTab("home");
+    else if (topIdx === 1) setTab("apps");
+    else if (topIdx === 2) toast("Theme switched (demo)");
+    else toast("Opening TV Settings…");
+  } else {
+    const a = focusedApp(); if (a) launch(a);
+  }
+}
+
+function move(dx, dy) {
+  if (zone === "sheet") {
+    if (dy) sheetIdx = Math.max(0, Math.min(2, sheetIdx + dy));
+    applyFocus(); return;
+  }
+  if (zone === "top") {
+    if (dx) topIdx = Math.max(0, Math.min(topItems().length-1, topIdx+dx));
+    if (dy > 0) zone = tab === "home" ? (favList().length ? "fav" : "row") : "grid";
+  } else if (zone === "fav") {
+    const len = favList().length;
+    if (dx) favIdx = Math.max(0, Math.min(len-1, favIdx+dx));
+    if (dy < 0) zone = "top";
+    if (dy > 0) { zone = "row"; rowIdx = Math.min(favIdx*2, APPS.length-1); }
+  } else if (zone === "row") {
+    if (dx) rowIdx = Math.max(0, Math.min(APPS.length-1, rowIdx+dx));
+    if (dy < 0) zone = favList().length ? "fav" : "top";
+  } else if (zone === "grid") {
+    const nc = gridIdx % 6, nr = (gridIdx/6)|0;
+    if (dx) gridIdx = Math.max(0, Math.min(APPS.length-1, gridIdx+dx));
+    if (dy) {
+      const ni = gridIdx + dy*6;
+      if (ni < 0) zone = "top";
+      else gridIdx = Math.min(APPS.length-1, ni);
+    }
+  }
+  applyFocus();
+}
+
+document.addEventListener("keydown", e => {
+  const k = e.key;
+  if (zone === "sheet") {
+    if (k === "ArrowUp" || k === "ArrowDown") move(0, k === "ArrowDown" ? 1 : -1);
+    else if (k === "Escape") closeSheet();
+    else if (k === "Enter" && !e.repeat) {
+      const a = sheetApp;
+      if (sheetIdx === 0) { favorites.has(a.n) ? favorites.delete(a.n) : favorites.add(a.n); render(); toast(favorites.has(a.n) ? `Pinned ${a.n}` : `Unpinned ${a.n}`); closeSheet(); }
+      else if (sheetIdx === 1) { toast(`App Info: ${a.n}`); closeSheet(); }
+      else closeSheet();
+    }
+    e.preventDefault(); return;
+  }
+  if (k === "ArrowLeft") move(-1,0);
+  else if (k === "ArrowRight") move(1,0);
+  else if (k === "ArrowUp") move(0,-1);
+  else if (k === "ArrowDown") move(0,1);
+  else if (k === "Escape") { zone = "top"; topIdx = 0; applyFocus(); }
+  else if (k === "Enter") {
+    if (!e.repeat) { longFired = false; holdTimer = setTimeout(() => {
+      longFired = true;
+      const a = focusedApp(); if (a) openSheet(a);
+    }, 550); }
+  } else return;
+  e.preventDefault();
+});
+document.addEventListener("keyup", e => {
+  if (e.key === "Enter") { clearTimeout(holdTimer); if (!longFired && zone !== "sheet") shortPress(); }
+});
+document.querySelector(".tv").addEventListener("click", e => {
+  const t = e.target.closest("[data-zone]");
+  if (t) { const a = t.dataset.zone === "fav" ? favList()[+t.dataset.i] : APPS[+t.dataset.i]; if (a) launch(a); }
+});
+$("settingsBtn").addEventListener("click", () => toast("Opening TV Settings…"));
+$("themeBtn").addEventListener("click", () => {
+  $("tv").classList.toggle("light");
+  toast($("tv").classList.contains("light") ? "Theme: Light" : "Theme: Dark");
+});
+$("tabHome").addEventListener("click", () => setTab("home"));
+$("tabApps").addEventListener("click", () => setTab("apps"));
+
+function tick() {
+  const d = new Date();
+  $("clock").textContent = d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+}
+function tickMs() {
+  const d = new Date();
+  const ms = String(d.getMilliseconds()).padStart(3, "0");
+  $("cornerClock").textContent =
+    d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit",second:"2-digit"}) + "." + ms;
+}
+tick(); setInterval(tick, 1000);
+tickMs(); setInterval(tickMs, 33);
+render(); setHero(favList()[0]);
+applyFocus();
+</script>
+</body>
+</html>

@@ -16,12 +16,14 @@ from db import (
     count_images,
     count_recent_images_by_ip,
     count_recent_posts_by_ip,
+    delete_group,
     delete_image,
     delete_post,
     get_image,
     get_post,
     get_timer,
     init_db,
+    list_group,
     list_images,
     list_posts,
     list_overrides,
@@ -48,6 +50,7 @@ MAX_CAPTION_CHARS = 2000
 MAX_POST_WORDS = 500
 MAX_POST_CHARS = 4000
 MAX_POSTS_PER_IP_HOUR = 20
+MAX_FILES_PER_POST = 10
 
 
 @asynccontextmanager
@@ -144,7 +147,8 @@ def images(category: str | None = None):
 @app.post("/api/images", status_code=201)
 async def upload_image(
     request: Request,
-    file: UploadFile = File(...),
+    files: list[UploadFile] = File(default=[]),
+    file: UploadFile | None = File(None),
     caption: str = Form(""),
     category: str = Form(""),
     x_forwarded_for: str | None = Header(None),
@@ -157,22 +161,33 @@ async def upload_image(
     if len(caption.split()) > MAX_CAPTION_WORDS:
         raise HTTPException(status_code=422, detail="caption exceeds 100 words")
 
+    upload_files = [f for f in files] + ([file] if file else [])
+    if not upload_files:
+        raise HTTPException(status_code=400, detail="no files")
+    if len(upload_files) > MAX_FILES_PER_POST:
+        raise HTTPException(
+            status_code=422, detail=f"max {MAX_FILES_PER_POST} images per post"
+        )
+
     ip = _client_ip(request, x_forwarded_for)
-    if ip and count_recent_images_by_ip(ip) >= MAX_UPLOADS_PER_IP_HOUR:
+    if ip and count_recent_images_by_ip(ip) + len(upload_files) > MAX_UPLOADS_PER_IP_HOUR:
         raise HTTPException(status_code=429, detail="too many uploads, try later")
-    if count_images() >= MAX_IMAGES_TOTAL:
+    if count_images() + len(upload_files) > MAX_IMAGES_TOTAL:
         raise HTTPException(status_code=507, detail="image storage is full")
 
-    data = await file.read(MAX_UPLOAD_BYTES + 1)
-    if len(data) > MAX_UPLOAD_BYTES:
-        raise HTTPException(status_code=413, detail="file too large (max 15 MB)")
-    ext = _sniff_ext(data[:16])
-    if not ext:
-        raise HTTPException(status_code=415, detail="unsupported image type")
-
-    filename = f"{uuid.uuid4().hex}{ext}"
-    (UPLOAD_DIR / filename).write_bytes(data)
-    return _with_url(add_image(category, caption, filename, ip))
+    grp = uuid.uuid4().hex
+    out = []
+    for f in upload_files:
+        data = await f.read(MAX_UPLOAD_BYTES + 1)
+        if len(data) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail="file too large (max 15 MB)")
+        ext = _sniff_ext(data[:16])
+        if not ext:
+            raise HTTPException(status_code=415, detail="unsupported image type")
+        filename = f"{uuid.uuid4().hex}{ext}"
+        (UPLOAD_DIR / filename).write_bytes(data)
+        out.append(_with_url(add_image(category, caption, filename, ip, grp)))
+    return {"images": out}
 
 
 @app.delete("/api/images/{image_id}", status_code=204)
@@ -186,6 +201,20 @@ def remove_image(image_id: int, x_edit_token: str | None = Header(None)):
         (UPLOAD_DIR / row["filename"]).unlink()
     except OSError:
         pass
+
+
+@app.delete("/api/images/group/{grp}", status_code=204)
+def remove_image_group(grp: str, x_edit_token: str | None = Header(None)):
+    _require_edit(x_edit_token)
+    rows = list_group(grp[:40])
+    if not rows:
+        raise HTTPException(status_code=404, detail="post not found")
+    delete_group(grp[:40])
+    for r in rows:
+        try:
+            (UPLOAD_DIR / r["filename"]).unlink()
+        except OSError:
+            pass
 
 
 class PostIn(BaseModel):

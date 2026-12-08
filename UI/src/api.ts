@@ -5,6 +5,7 @@ export interface GalleryImage {
   ts: string
   category: string
   caption: string
+  grp?: string | null
   url: string
 }
 
@@ -69,23 +70,31 @@ export async function listImages(category: string): Promise<GalleryImage[]> {
 export async function uploadImage(
   category: string,
   caption: string,
-  file: File,
-): Promise<GalleryImage> {
+  files: File[],
+): Promise<GalleryImage[]> {
   const fd = new FormData()
   fd.append('category', category)
   fd.append('caption', caption)
-  fd.append('file', file)
+  for (const f of files) fd.append('files', f)
   const r = await fetch(`${API_BASE}/api/images`, {
     method: 'POST',
     headers: editHeaders(),
     body: fd,
   })
   await checkEdit(r)
-  return r.json()
+  return (await r.json()).images
 }
 
 export async function deleteImage(id: number): Promise<void> {
   const r = await fetch(`${API_BASE}/api/images/${id}`, {
+    method: 'DELETE',
+    headers: editHeaders(),
+  })
+  await checkEdit(r)
+}
+
+export async function deleteImageGroup(grp: string): Promise<void> {
+  const r = await fetch(`${API_BASE}/api/images/group/${encodeURIComponent(grp)}`, {
     method: 'DELETE',
     headers: editHeaders(),
   })

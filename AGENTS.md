@@ -1,6 +1,7 @@
 # Project notes
 
 - `API/` — FastAPI (uvicorn, :8000) + PyMySQL. `UI/` — React + Vite + TypeScript (:5173).
+- `TVLauncher/` — standalone Android TV home-screen launcher (Kotlin + Jetpack Compose for TV, package `com.aarya.tvlauncher`). Build: `cd TVLauncher && ./gradlew assembleDebug` (needs `JAVA_HOME=C:\aarya\tools\jdk-17`; portable JDK+Android SDK live in `C:\aarya\tools`, `local.properties` already points sdk.dir there). ADB helpers: `scripts/tv-launcher.sh|bat build|install|launch|home|uninstall|deploy`.
 - Dev API: `cd API && ./.venv/Scripts/python -m uvicorn main:app --reload --env-file .env`. Dev UI: `cd UI && npm run dev`. UI reads `VITE_API_BASE_URL` (prod value in `UI/.env.production`).
 - DB: Hostinger MySQL `u374279249_aarya` on `srv901.hstgr.io:3306` (shared hosting DB — remote access is per-IP; `72.60.175.59` VPS and `173.170.98.5` home are whitelisted). Credentials live in `.env` files (root for compose, `API/.env` for dev uvicorn — both gitignored). Audit table: `visits` (auto-created at startup).
 - Audit: UI posts `POST /api/track` on load; `GET /api/visits` requires `X-Admin-Token: $AUDIT_ADMIN_TOKEN` (token in `/root/aarya/.env` on the VPS; open when unset in dev).
