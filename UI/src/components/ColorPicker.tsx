@@ -1,15 +1,28 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { hexToHsv, hsvToHex, storedHex, applySlot, type ThemeSlot } from '../theme'
 
-export function ColorPicker({ slot }: { slot: ThemeSlot }) {
+export function ColorPicker({
+  slot,
+  onChange,
+}: {
+  slot: ThemeSlot
+  onChange?: (hex: string) => void
+}) {
   const [hsv, setHsv] = useState(() => hexToHsv(storedHex(slot)))
   const [editing, setEditing] = useState<string | null>(null)
   const boxRef = useRef<HTMLDivElement>(null)
+  const first = useRef(true)
 
   const hex = hsvToHex(hsv.h, hsv.s, hsv.v)
 
   useEffect(() => {
     applySlot(slot, hex)
+    if (first.current) {
+      first.current = false
+    } else {
+      onChange?.(hex)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slot, hex])
 
   function pickFromPointer(e: PointerEvent) {

@@ -127,10 +127,21 @@ function SettingsPanel() {
 function AppearanceSection() {
   const [resetId, setResetId] = useState(0)
   const [graphic, setGraphicState] = useState<Graphic>(storedGraphic())
-  const [saving, setSaving] = useState(false)
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>(
+    'idle',
+  )
+  const timer = useRef<number | undefined>(undefined)
+
+  // pickers apply instantly to the page; debounce the global save so dragging
+  // the picker doesn't spam PUTs
+  function dirty() {
+    setStatus('saving')
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(save, 1200)
+  }
 
   async function save() {
-    setSaving(true)
+    setStatus('saving')
     try {
       await putSettings({
         theme: {
@@ -139,11 +150,9 @@ function AppearanceSection() {
           graphic,
         },
       })
-      window.alert('appearance saved — live for everyone')
-    } catch (err) {
-      window.alert(err instanceof Error ? err.message : 'save failed')
-    } finally {
-      setSaving(false)
+      setStatus('saved')
+    } catch {
+      setStatus('error')
     }
   }
 
@@ -171,11 +180,11 @@ function AppearanceSection() {
         <div className="settings-col">
           <div className="setting">
             <span className="setting-label">Accent Color</span>
-            <ColorPicker key={`a${resetId}`} slot="accent" />
+            <ColorPicker key={`a${resetId}`} slot="accent" onChange={dirty} />
           </div>
           <div className="setting">
             <span className="setting-label">Main Color</span>
-            <ColorPicker key={`m${resetId}`} slot="main" />
+            <ColorPicker key={`m${resetId}`} slot="main" onChange={dirty} />
           </div>
         </div>
         <div className="settings-col">
@@ -188,6 +197,7 @@ function AppearanceSection() {
                 const g = e.target.value as Graphic
                 setGraphicState(g)
                 setGraphic(g)
+                dirty()
               }}
             >
               <option value="hexagons">hexagons</option>
@@ -197,9 +207,15 @@ function AppearanceSection() {
         </div>
       </div>
       <div className="quiz-actions">
-        <button className="add-btn" onClick={save} disabled={saving}>
-          {saving ? 'saving…' : 'save appearance'}
-        </button>
+        <span className="setting-label">
+          {status === 'saving'
+            ? 'saving…'
+            : status === 'saved'
+              ? 'saved globally ✓'
+              : status === 'error'
+                ? 'save failed — try again'
+                : 'changes save automatically'}
+        </span>
         <button className="reset-colors" onClick={reset}>
           reset to default
         </button>
