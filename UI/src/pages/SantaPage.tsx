@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { createSantaGame, getSantaReveal } from '../api'
+import { createSantaGame, deleteSantaGame, getSantaReveal } from '../api'
 
 interface GamePlayer {
   name: string
@@ -13,6 +13,7 @@ interface Game {
 }
 
 interface SavedGame {
+  id?: number
   ts: number
   players: { name: string; token: string }[]
 }
@@ -50,9 +51,25 @@ export function SantaPage() {
   const [revealed, setRevealed] = useState<Set<number>>(new Set())
   const [copied, setCopied] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [saved, setSaved] = useState<SavedGame[]>(savedGames)
 
   const playerCount = names.map((n) => n.trim()).filter(Boolean).length
-  const saved = savedGames()
+
+  async function removeSaved(g: SavedGame, gi: number) {
+    if (!window.confirm(`delete this game${g.id ? ' for everyone' : ' from this device'}?`))
+      return
+    if (g.id !== undefined) {
+      try {
+        await deleteSantaGame(g.id)
+      } catch (err) {
+        window.alert(err instanceof Error ? err.message : 'delete failed')
+        return
+      }
+    }
+    const next = saved.filter((_, i) => i !== gi)
+    localStorage.setItem(SAVED_KEY, JSON.stringify(next))
+    setSaved(next)
+  }
 
   function setName(i: number, v: string) {
     setNames((ns) => ns.map((n, ni) => (ni === i ? v : n)))
@@ -81,17 +98,15 @@ export function SantaPage() {
       }))
       const res = await createSantaGame(pairs)
       setGame({
-        players: pairs.map((p, i) => ({ ...p, token: res[i].token })),
+        players: pairs.map((p, i) => ({ ...p, token: res.players[i].token })),
       })
       setRevealed(new Set())
-      const prev = savedGames()
-      localStorage.setItem(
-        SAVED_KEY,
-        JSON.stringify([
-          { ts: Date.now(), players: res },
-          ...prev,
-        ].slice(0, 20)),
-      )
+      const next = [
+        { id: res.game_id, ts: Date.now(), players: res.players },
+        ...saved,
+      ].slice(0, 20)
+      localStorage.setItem(SAVED_KEY, JSON.stringify(next))
+      setSaved(next)
     } catch (err) {
       window.alert(err instanceof Error ? err.message : 'could not save game')
     } finally {
@@ -234,9 +249,17 @@ export function SantaPage() {
             <h3>saved games</h3>
             {saved.map((g, gi) => (
               <div key={gi}>
-                <span className="setting-label">
-                  {new Date(g.ts).toLocaleDateString()}
-                </span>
+                <div className="santa-saved-head">
+                  <span className="setting-label">
+                    {new Date(g.ts).toLocaleDateString()}
+                  </span>
+                  <button
+                    className="add-btn santa-del"
+                    onClick={() => removeSaved(g, gi)}
+                  >
+                    delete
+                  </button>
+                </div>
                 {g.players.map((p) => (
                   <div className="santa-link-row" key={p.token}>
                     <span className="santa-link-name">{p.name}</span>

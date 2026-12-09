@@ -1681,3 +1681,12 @@ body.edit-mode * {
   max-width: 320px;
   margin: 30px auto;
 }
+.santa-saved-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+.santa-del {
+  opacity: 0.7;
+}

@@ -312,7 +312,7 @@ def create_santa_game(players, ip):
                 (game_id, p["name"][:200], token, p["recipient"][:200]),
             )
             out.append({"name": p["name"], "token": token})
-        return out
+        return {"game_id": game_id, "players": out}
 
 
 def get_santa_player(token):
@@ -322,3 +322,8 @@ def get_santa_player(token):
             (token,),
         )
         return cur.fetchone()
+
+def delete_santa_game(game_id):
+    with _connect() as conn, conn.cursor() as cur:
+        cur.execute("DELETE FROM santa_players WHERE game_id = %s", (game_id,))
+        cur.execute("DELETE FROM santa_games WHERE id = %s", (game_id,))

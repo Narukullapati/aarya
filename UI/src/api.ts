@@ -207,14 +207,22 @@ export async function putSettings(
 
 export async function createSantaGame(
   players: { name: string; recipient: string }[],
-): Promise<{ name: string; token: string }[]> {
+): Promise<{ game_id: number; players: { name: string; token: string }[] }> {
   const r = await fetch(`${API_BASE}/api/santa`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...editHeaders() },
     body: JSON.stringify({ players }),
   })
   await checkEdit(r)
-  return (await r.json()).players
+  return r.json()
+}
+
+export async function deleteSantaGame(gameId: number): Promise<void> {
+  const r = await fetch(`${API_BASE}/api/santa/game/${gameId}`, {
+    method: 'DELETE',
+    headers: editHeaders(),
+  })
+  await checkEdit(r)
 }
 
 export async function getSantaReveal(
