@@ -99,8 +99,6 @@ fun StatusBar(
                 },
             )
         }
-        // Reserve space for the always-on-top clock+logo overlay (top-right).
-        Spacer(Modifier.width(230.dp))
     }
 }
 

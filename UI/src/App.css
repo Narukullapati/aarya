@@ -1520,12 +1520,23 @@ main {
 
 .showcase {
   position: absolute;
+  isolation: isolate;
   z-index: 30;
   left: 290px;
   top: 45px;
   width: 500px;
   display: flex;
   flex-direction: column;
+}
+.showcase::before {
+  content: "";
+  position: absolute;
+  inset: -24px -30px;
+  z-index: -1;
+  background: color-mix(in srgb, var(--main) 55%, transparent);
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 35%, transparent 75%);
+  mask-image: radial-gradient(ellipse at center, #000 35%, transparent 75%);
+  pointer-events: none;
 }
 .showcase-marquee {
   position: relative;
@@ -1638,4 +1649,35 @@ body.edit-mode * {
     grid-template-columns: 1fr;
     gap: 4px;
   }
+}
+.santa-gift {
+  font-size: 44px;
+  line-height: 1;
+  filter: grayscale(1) brightness(0.4) sepia(1) hue-rotate(90deg) saturate(4);
+}
+.santa-links {
+  margin: 14px 0 20px;
+  border: 1px solid var(--primary);
+  padding: 12px;
+}
+.santa-links h3 { margin: 0 0 8px; }
+.santa-link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0;
+}
+.santa-link-name {
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--primary);
+}
+.santa-reveal-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 320px;
+  margin: 30px auto;
 }

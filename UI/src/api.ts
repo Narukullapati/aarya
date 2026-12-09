@@ -204,3 +204,23 @@ export async function putSettings(
   })
   await checkEdit(r)
 }
+
+export async function createSantaGame(
+  players: { name: string; recipient: string }[],
+): Promise<{ name: string; token: string }[]> {
+  const r = await fetch(`${API_BASE}/api/santa`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...editHeaders() },
+    body: JSON.stringify({ players }),
+  })
+  await checkEdit(r)
+  return (await r.json()).players
+}
+
+export async function getSantaReveal(
+  token: string,
+): Promise<{ name: string; recipient: string }> {
+  const r = await fetch(`${API_BASE}/api/santa/${encodeURIComponent(token)}`)
+  if (!r.ok) throw new Error(await detail(r))
+  return r.json()
+}

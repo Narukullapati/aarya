@@ -10,6 +10,7 @@ import { MiscPage } from './pages/MiscPage'
 import { QuizPage } from './pages/QuizPage'
 import { JeopardyPage } from './pages/JeopardyPage'
 import { PKMNPage } from './pages/PKMNPage'
+import { SantaPage, SantaReveal } from './pages/SantaPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { API_BASE } from './api'
 import { initTheme, loadRemoteTheme } from './theme'
@@ -92,6 +93,8 @@ function Shell() {
             <Route path="/quiz" element={<QuizPage />} />
             <Route path="/jeopardy" element={<JeopardyPage />} />
             <Route path="/pkmn" element={<PKMNPage />} />
+            <Route path="/santa" element={<SantaPage />} />
+            <Route path="/santa/t/:token" element={<SantaReveal />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Home />} />
           </Routes>

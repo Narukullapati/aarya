@@ -195,6 +195,8 @@ private fun ClassicHome(
             }
         }
 
+        MoviesSection()
+
         SectionLabel("All Apps")
         LazyVerticalGrid(
             columns = GridCells.Fixed(5),

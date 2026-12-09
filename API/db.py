@@ -1,4 +1,5 @@
 import os
+import uuid
 
 import pymysql
 import pymysql.cursors
@@ -49,6 +50,26 @@ CREATE TABLE IF NOT EXISTS timer (
 )
 """
 
+SANTA_SCHEMA = """
+CREATE TABLE IF NOT EXISTS santa_games (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    ts TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    ip VARCHAR(45)
+)
+"""
+
+SANTA_PLAYERS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS santa_players (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    game_id INT NOT NULL,
+    name VARCHAR(200),
+    token VARCHAR(64) NOT NULL UNIQUE,
+    recipient VARCHAR(200),
+    INDEX idx_sp_game (game_id)
+)
+"""
+
+
 SETTINGS_SCHEMA = """
 CREATE TABLE IF NOT EXISTS site_settings (
     k VARCHAR(100) PRIMARY KEY,
@@ -88,6 +109,8 @@ def init_db():
         cur.execute(TIMER_SCHEMA)
         cur.execute(TEXT_OVERRIDES_SCHEMA)
         cur.execute(SETTINGS_SCHEMA)
+        cur.execute(SANTA_SCHEMA)
+        cur.execute(SANTA_PLAYERS_SCHEMA)
         cur.execute(
             "SELECT COUNT(*) AS c FROM information_schema.COLUMNS "
             "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'images' "
@@ -275,3 +298,27 @@ def set_setting(key, value):
             "ON DUPLICATE KEY UPDATE v = VALUES(v)",
             (key[:100], value),
         )
+
+def create_santa_game(players, ip):
+    with _connect() as conn, conn.cursor() as cur:
+        cur.execute("INSERT INTO santa_games (ip) VALUES (%s)", (ip,))
+        game_id = cur.lastrowid
+        out = []
+        for p in players:
+            token = uuid.uuid4().hex
+            cur.execute(
+                "INSERT INTO santa_players (game_id, name, token, recipient) "
+                "VALUES (%s, %s, %s, %s)",
+                (game_id, p["name"][:200], token, p["recipient"][:200]),
+            )
+            out.append({"name": p["name"], "token": token})
+        return out
+
+
+def get_santa_player(token):
+    with _connect() as conn, conn.cursor() as cur:
+        cur.execute(
+            "SELECT name, recipient FROM santa_players WHERE token = %s",
+            (token,),
+        )
+        return cur.fetchone()

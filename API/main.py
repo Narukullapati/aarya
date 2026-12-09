@@ -15,12 +15,14 @@ from db import (
     clear_timer,
     count_images,
     count_recent_images_by_ip,
+    create_santa_game,
     count_recent_posts_by_ip,
     delete_group,
     delete_image,
     delete_post,
     get_image,
     get_post,
+    get_santa_player,
     get_timer,
     init_db,
     list_group,
@@ -337,3 +339,39 @@ def put_settings(body: SettingsIn, x_edit_token: str | None = Header(None)):
             continue
         set_setting(k.strip()[:100], json.dumps(v)[:1000000])
     return {"ok": True}
+
+
+class SantaPlayerIn(BaseModel):
+    name: str
+    recipient: str
+
+
+class SantaIn(BaseModel):
+    players: list[SantaPlayerIn]
+
+
+@app.post("/api/santa", status_code=201)
+def create_santa(
+    body: SantaIn,
+    request: Request,
+    x_forwarded_for: str | None = Header(None),
+    x_edit_token: str | None = Header(None),
+):
+    _require_edit(x_edit_token)
+    players = [
+        {"name": p.name.strip(), "recipient": p.recipient.strip()}
+        for p in body.players
+    ]
+    players = [p for p in players if p["name"] and p["recipient"]]
+    if not (3 <= len(players) <= 50):
+        raise HTTPException(status_code=422, detail="need 3-50 players")
+    ip = _client_ip(request, x_forwarded_for)
+    return {"players": create_santa_game(players, ip)}
+
+
+@app.get("/api/santa/{token}")
+def santa_reveal(token: str):
+    row = get_santa_player(token[:64])
+    if not row:
+        raise HTTPException(status_code=404, detail="not found")
+    return row

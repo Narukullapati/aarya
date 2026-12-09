@@ -38,6 +38,19 @@ android {
             "String", "OPENAI_API_KEY",
             "\"${localProps.getProperty("openai.api.key", "")}\"",
         )
+        // Xtream Codes (IPTV) credentials for the "New Movies" row.
+        buildConfigField(
+            "String", "IPTV_SERVER",
+            "\"${localProps.getProperty("iptv.server", "")}\"",
+        )
+        buildConfigField(
+            "String", "IPTV_USER",
+            "\"${localProps.getProperty("iptv.user", "")}\"",
+        )
+        buildConfigField(
+            "String", "IPTV_PASS",
+            "\"${localProps.getProperty("iptv.pass", "")}\"",
+        )
     }
 
     signingConfigs {

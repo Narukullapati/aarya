@@ -2,6 +2,7 @@ package com.aarya.tvlauncher.ui
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -29,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,8 +57,11 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Text
 import androidx.compose.foundation.BorderStroke
 import com.aarya.tvlauncher.R
+import com.aarya.tvlauncher.data.IptvMovie
+import com.aarya.tvlauncher.data.IptvRepository
 import com.aarya.tvlauncher.model.TvApp
 import com.aarya.tvlauncher.util.rememberDrawablePainter
+import com.aarya.tvlauncher.util.rememberUrlPainter
 
 private enum class HomeTab { HOME, APPS }
 
@@ -170,8 +175,6 @@ private fun GoogleTvTopBar(
                 fontSize = 14.sp,
             )
         }
-        // Reserve space for the always-on-top clock+logo overlay (top-right).
-        Spacer(Modifier.width(230.dp))
     }
 }
 
@@ -232,6 +235,8 @@ private fun HomeContent(
             }
         }
 
+        MoviesSection()
+
         SectionHeader("Your apps")
         LazyRow(
             contentPadding = PaddingValues(horizontal = 36.dp, vertical = 6.dp),
@@ -253,6 +258,89 @@ private fun HomeContent(
                         ),
                 )
             }
+        }
+    }
+}
+
+@Composable
+internal fun MoviesSection() {
+    if (!IptvRepository.configured()) return
+    val movies by produceState<List<IptvMovie>>(emptyList()) {
+        value = runCatching {
+            IptvRepository.loadNewMovies(40) { partial -> value = partial }
+        }
+            .onFailure { android.util.Log.w("TVLauncher", "VOD fetch failed", it) }
+            .getOrDefault(emptyList())
+    }
+    if (movies.isEmpty()) return
+    SectionHeader("New movies")
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 36.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier.fillMaxWidth().height(210.dp),
+    ) {
+        itemsIndexed(movies, key = { _, m -> m.streamId }) { _, movie ->
+            MovieCard(movie = movie, modifier = Modifier.size(width = 118.dp, height = 172.dp))
+        }
+    }
+}
+
+/** Portrait poster card — opens the stream in a video player on click. */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+internal fun MovieCard(movie: IptvMovie, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val P = LocalPalette.current
+    val shape = RoundedCornerShape(14.dp)
+    val poster = rememberUrlPainter(movie.icon)
+    Card(
+        onClick = {
+            val uri = Uri.parse(movie.streamUrl())
+            runCatching {
+                context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "video/*"))
+            }.onFailure {
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+            }
+        },
+        modifier = modifier,
+        shape = CardDefaults.shape(shape = shape),
+        colors = CardDefaults.colors(
+            containerColor = P.tile,
+            focusedContainerColor = P.tileFocused,
+        ),
+        scale = CardDefaults.scale(focusedScale = 1.08f),
+        border = CardDefaults.border(
+            focusedBorder = Border(BorderStroke(3.dp, P.accent), shape = shape),
+        ),
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            if (poster != null) {
+                Image(
+                    painter = poster,
+                    contentDescription = movie.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f))
+                        )
+                    )
+            )
+            Text(
+                text = movie.name,
+                fontSize = 12.sp,
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+            )
         }
     }
 }

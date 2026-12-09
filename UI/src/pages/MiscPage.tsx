@@ -25,6 +25,13 @@ export function MiscPage() {
               PKMN Imposter
             </Link>
           </div>
+
+          <div className="setting">
+            <span className="setting-label">Game</span>
+            <Link className="quiz-me-btn" to="/santa">
+              Secret Santa
+            </Link>
+          </div>
         </div>
       </div>
     </section>
